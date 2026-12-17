@@ -62,11 +62,14 @@ def run_commit(args):
 
     staged_diff = get_staged_diff()
     if not staged_diff.strip():
-        print("스테이징된 변경 사항이 없습니다. git add를 먼저 실행하세요.")
+        if get_git_status():
+            print("커밋할 변경 사항을 git add <파일>로 스테이징하세요.")
+        else:
+            print("커밋할 변경 사항이 없습니다.")
         return None
-    status_text = get_git_status()
+    status_text = get_staged_diff(name_status=True)
     changed_file_count = len(status_text.splitlines())
-    print(f"[INFO] Git status 수집 완료: {changed_file_count}개 파일 변경 감지")
+    print(f"[INFO] 스테이징된 변경 파일: {changed_file_count}개")
     diff_line_count = len(staged_diff.splitlines())
     print(f"[INFO] Git diff 수집 완료: {diff_line_count}줄")
     prompt_diff = prepare_prompt_diff(staged_diff, args.safe_mode)

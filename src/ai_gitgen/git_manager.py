@@ -34,14 +34,17 @@ def get_git_status():
     except FileNotFoundError as e:
         raise RuntimeError(GIT_NOT_FOUND_MSG) from e
 
-def get_staged_diff():
+def get_staged_diff(*, name_status=False):
     """
     Git diff 문자열 반환
     git add가 된 파일에 대한 변경사항만
     출력 메시지는 담당하지 않음
     """
+    command = ["git", "diff", "--cached"]
+    if name_status:
+        command.append("--name-status")
     try:
-        git_diff = subprocess.run(["git", "diff", "--cached"], check=True, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        git_diff = subprocess.run(command, check=True, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         return git_diff.stdout
     except subprocess.CalledProcessError as e:
         raise RuntimeError(GIT_DIFF_ERR_MSG) from e
