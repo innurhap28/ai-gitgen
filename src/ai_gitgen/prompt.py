@@ -1,6 +1,12 @@
 # Commit / PR 프롬프트 설계
 
-def build_commit_prompt(status, diff):
+def _reason_section(reason):
+    if reason and reason.strip():
+        return f"\n\n[사용자가 제공한 변경 의도]\n{reason.strip()}\n이 설명은 변경 배경으로만 사용하고, 구현 내용은 diff를 근거로 작성한다."
+    return ""
+
+
+def build_commit_prompt(status, diff, reason=None):
     return f"""
 너는 소프트웨어 개발자의 Git 커밋 메시지 작성을 돕는 도구다.
 아래 Git 변경 사항을 분석하고 커밋 메시지를 작성하라.
@@ -9,7 +15,7 @@ def build_commit_prompt(status, diff):
 {status}
 
 [코드 변경 내용]
-{diff}
+{diff}{_reason_section(reason)}
 
 [작성 규칙]
 - 변경 내용에 근거하여 작성한다.
@@ -29,7 +35,7 @@ def build_commit_prompt(status, diff):
 """.strip()
 
 
-def build_pr_prompt(status, diff):
+def build_pr_prompt(status, diff, reason=None):
     return f"""
 너는 소프트웨어 개발자의 Pull Request 초안 작성을 돕는 도구다.
 아래 Git 변경 사항을 분석하여 PR 제목과 본문을 작성하라.
@@ -38,7 +44,7 @@ def build_pr_prompt(status, diff):
 {status}
 
 [코드 변경 내용]
-{diff}
+{diff}{_reason_section(reason)}
 
 [작성 규칙]
 - 변경 내용에 근거하여 작성하고, 확인할 수 없는 사실은 지어내지 않는다.

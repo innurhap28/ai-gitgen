@@ -12,17 +12,13 @@ def parse_args():
     parser = argparse.ArgumentParser(prog="ai-gitgen")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
-    commit_parser = subparsers.add_parser("commit")
-    commit_parser.add_argument("--model", default=OPENAI_MODEL)
-    commit_parser.add_argument("--temperature", type=float, default=DEFAULT_TEMP)
-    commit_parser.add_argument("--max-tokens", type=int, default=DEFAULT_MAX_TOKENS)
-    commit_parser.add_argument("--safe-mode", action="store_true")
-
-    pr_parser = subparsers.add_parser("pr")
-    pr_parser.add_argument("--model", default=OPENAI_MODEL)
-    pr_parser.add_argument("--temperature", type=float, default=DEFAULT_TEMP)
-    pr_parser.add_argument("--max-tokens", type=int, default=DEFAULT_MAX_TOKENS)
-    pr_parser.add_argument("--safe-mode", action="store_true")
+    for command in ("commit", "pr"):
+        command_parser = subparsers.add_parser(command)
+        command_parser.add_argument("--model", default=OPENAI_MODEL)
+        command_parser.add_argument("--temperature", type=float, default=DEFAULT_TEMP)
+        command_parser.add_argument("--max-tokens", type=int, default=DEFAULT_MAX_TOKENS)
+        command_parser.add_argument("--safe-mode", action="store_true")
+        command_parser.add_argument("--reason", metavar="TEXT", help="변경한 이유를 설명합니다.")
 
     return parser.parse_args()
 
@@ -73,7 +69,7 @@ def run_commit(args):
     diff_line_count = len(staged_diff.splitlines())
     print(f"[INFO] Git diff 수집 완료: {diff_line_count}줄")
     prompt_diff = prepare_prompt_diff(staged_diff, args.safe_mode)
-    prompt = build_commit_prompt(status_text, prompt_diff)
+    prompt = build_commit_prompt(status_text, prompt_diff, reason=args.reason)
     print("[INFO] AI API 요청 중...")
     result = generate_with_validation(
         prompt=prompt,
@@ -100,7 +96,7 @@ def run_pr(args):
     
     status_text = get_git_status()
     prompt_diff = prepare_prompt_diff(staged_diff, args.safe_mode)
-    prompt = build_pr_prompt(status_text, prompt_diff)
+    prompt = build_pr_prompt(status_text, prompt_diff, reason=args.reason)
     print("[INFO] AI API 요청 중...")
     result = generate_with_validation(
         prompt=prompt,

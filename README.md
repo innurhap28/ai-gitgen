@@ -72,6 +72,15 @@ python main.py commit
 python main.py pr
 ```
 
+### 변경 의도 전달
+
+`commit`과 `pr`에서 선택 인자 `--reason`으로 변경한 이유를 전달할 수 있다. 입력한 문장은 변경 내용과 함께 AI API에 전달된다.
+
+```bash
+python main.py commit --reason "작업 중인 파일이 커밋 메시지에 언급되는 것을 방지하려고"
+python main.py pr --reason "리뷰어가 이번 PR의 변경 목적을 파악할 수 있도록"
+```
+
 ### 생성 파라미터 조정
 
 CLI에서 지원하는 옵션은 `--help`로 확인한다.

@@ -44,3 +44,17 @@ def test_commit_prompt_only_includes_staged_changes(repository, monkeypatch):
     assert "staged content" in prompt
     assert "later edit" not in prompt
     assert "untracked.txt" not in prompt
+
+
+@pytest.mark.parametrize("command", ["commit", "pr"])
+def test_reason_reaches_generation_prompt(command, repository, monkeypatch):
+    (repository / "selected.txt").write_text("change")
+    subprocess.run(["git", "add", "selected.txt"], check=True)
+    reason = "사용자가 변경 목적을 알 수 있도록"
+    monkeypatch.setattr(sys, "argv", ["ai-gitgen", command, "--reason", reason])
+    result = "feat: 설명 추가" if command == "commit" else {"title": "설명 추가", "body": "본문"}
+    generate = Mock(return_value=result)
+    monkeypatch.setattr(cli, "generate_with_validation", generate)
+
+    assert cli.run_cli() == 0
+    assert reason in generate.call_args.kwargs["prompt"]
