@@ -1,12 +1,11 @@
 # CLI 명령어 처리
 import argparse
 from openai import AuthenticationError, APIConnectionError, RateLimitError
-from .git_manager import *
-from .safety import *
-from .prompt import *
-from .ai_client import generate_text
-from .validator import *
-from .config import *
+from .git_manager import check_git_repository, get_current_branch, get_git_status, get_staged_diff
+from .safety import limit_diff, mask_secrets
+from .prompt import build_commit_prompt, build_pr_prompt
+from .validator import validate_commit_message, validate_pr_response
+from .config import DEFAULT_MAX_TOKENS, DEFAULT_TEMP, MAX_DIFF_FILES, MAX_DIFF_LINES, OPENAI_MODEL
 from .output_generator import generate_with_validation
 
 def parse_args():
@@ -51,25 +50,27 @@ def run_cli():
         print(f"오류: {e}")
     return 1
 
+def prepare_prompt_diff(staged_diff, safe_mode):
+    masked_diff = mask_secrets(staged_diff)
+    if safe_mode:
+        return limit_diff(masked_diff, max_files=MAX_DIFF_FILES, max_lines=MAX_DIFF_LINES)
+    return masked_diff
+
 def run_commit(args):
     if not check_git_repository():
         raise RuntimeError("Git 저장소가 아닙니다.")
 
-    diff_text = get_git_diff()
-    if not diff_text.strip():
+    staged_diff = get_staged_diff()
+    if not staged_diff.strip():
         print("스테이징된 변경 사항이 없습니다. git add를 먼저 실행하세요.")
         return None
     status_text = get_git_status()
-    changed_files = len(status_text.splitlines())
-    print(f"[INFO] Git status 수집 완료: {changed_files}개 파일 변경 감지")
-    diff_lines = len(diff_text.splitlines())
-    print(f"[INFO] Git diff 수집 완료: {diff_lines}줄")
-    masked_diff = mask_secrets(diff_text)
-
-    if args.safe_mode:
-        masked_diff = limit_diff(masked_diff, max_files=MAX_DIFF_FILES, max_lines=MAX_DIFF_LINES)
-
-    prompt = build_commit_prompt(status_text, masked_diff)
+    changed_file_count = len(status_text.splitlines())
+    print(f"[INFO] Git status 수집 완료: {changed_file_count}개 파일 변경 감지")
+    diff_line_count = len(staged_diff.splitlines())
+    print(f"[INFO] Git diff 수집 완료: {diff_line_count}줄")
+    prompt_diff = prepare_prompt_diff(staged_diff, args.safe_mode)
+    prompt = build_commit_prompt(status_text, prompt_diff)
     print("[INFO] AI API 요청 중...")
     result = generate_with_validation(
         prompt=prompt,
@@ -86,8 +87,8 @@ def run_pr(args):
     if not check_git_repository():
         raise RuntimeError("Git 저장소가 아닙니다.")
 
-    diff_text = get_git_diff()
-    if not diff_text.strip():
+    staged_diff = get_staged_diff()
+    if not staged_diff.strip():
         print("스테이징된 변경 사항이 없습니다. git add를 먼저 실행하세요.")
         return None
 
@@ -95,13 +96,8 @@ def run_pr(args):
     print(f"[INFO] 현재 브랜치: {branch_name}")
     
     status_text = get_git_status()
-    masked_diff = mask_secrets(diff_text)
-
-    if args.safe_mode:
-        masked_diff = limit_diff(masked_diff, max_files=MAX_DIFF_FILES, max_lines=MAX_DIFF_LINES)
-
-    
-    prompt = build_pr_prompt(status_text, masked_diff)
+    prompt_diff = prepare_prompt_diff(staged_diff, args.safe_mode)
+    prompt = build_pr_prompt(status_text, prompt_diff)
     print("[INFO] AI API 요청 중...")
     result = generate_with_validation(
         prompt=prompt,

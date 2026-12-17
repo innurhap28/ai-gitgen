@@ -25,9 +25,9 @@ def test_limit_diff_max_lines():
 
     result = limit_diff(diff, max_lines=5)
 
-    assert len(result.splitlines()) == 5
-    assert "line 5" in result
-    assert "line 6" not in result
+    diff_body, notice = result.split("\n\n")
+    assert diff_body.splitlines() == diff.splitlines()[:5]
+    assert notice == "[Diff truncated: max_files=10, max_lines=5]"
 
 
 def test_limit_diff_max_files():

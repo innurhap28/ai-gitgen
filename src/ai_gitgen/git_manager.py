@@ -34,7 +34,7 @@ def get_git_status():
     except FileNotFoundError as e:
         raise RuntimeError(GIT_NOT_FOUND_MSG) from e
 
-def get_git_diff():
+def get_staged_diff():
     """
     Git diff 문자열 반환
     git add가 된 파일에 대한 변경사항만
