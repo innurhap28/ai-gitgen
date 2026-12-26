@@ -94,7 +94,7 @@ def run_pr(args):
     branch_name = get_current_branch()
     print(f"[INFO] 현재 브랜치: {branch_name}")
     
-    status_text = get_git_status()
+    status_text = get_staged_diff(name_status=True)
     prompt_diff = prepare_prompt_diff(staged_diff, args.safe_mode)
     prompt = build_pr_prompt(status_text, prompt_diff, reason=args.reason)
     print("[INFO] AI API 요청 중...")

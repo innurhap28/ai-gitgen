@@ -28,14 +28,17 @@ def test_commit_without_staged_changes(repository, monkeypatch, capsys):
     generate.assert_not_called()
 
 
-def test_commit_prompt_only_includes_staged_changes(repository, monkeypatch):
+@pytest.mark.parametrize("command", ["commit", "pr"])
+def test_prompt_only_includes_staged_changes(command, repository, monkeypatch):
+    monkeypatch.setattr(sys, "argv", ["ai-gitgen", command])
     staged_file = repository / "selected.txt"
     staged_file.write_text("staged content")
     subprocess.run(["git", "add", "selected.txt"], check=True)
     staged_file.write_text("later edit")
     (repository / "untracked.txt").write_text("other work")
 
-    generate = Mock(return_value="feat: 파일 추가")
+    result = "feat: 파일 추가" if command == "commit" else {"title": "파일 추가", "body": "본문"}
+    generate = Mock(return_value=result)
     monkeypatch.setattr(cli, "generate_with_validation", generate)
     assert cli.run_cli() == 0
     generate.assert_called_once()
